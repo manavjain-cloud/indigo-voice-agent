@@ -3,14 +3,125 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flight rebooking voice agent (Mesa simulation)</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#10233f}h1{color:#001b94}.warn{background:#fff4d6;padding:8px 12px;border-radius:6px}td{padding:2px 12px 2px 0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--blue:#2632a0;--ink:#14162b;--grey:#5d6280;--line:#d3d7e6;--page:#e9ebf2}
+*{box-sizing:border-box}
+body{margin:0;background:#dde0ea;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+main{max-width:430px;margin:0 auto;min-height:100vh;background:var(--page);padding:16px 16px 140px;display:flex;flex-direction:column;gap:20px}
+h1,h2,p,ol,dl,dd{margin:0}
+h1,h2,.v,.iata,.step b,.pnr{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.01em}
+h1{font-size:34px;line-height:1.02}
+h2{font-size:24px}
+.lab{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--grey)}
+.v{font-size:24px;line-height:1.1}
+.warn{font-size:12px;font-weight:600;text-align:center;background:#fff4d6;border:1px solid #e6cf8f;padding:8px}
+.card{background:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(20,22,43,.12)}
+.band{background:var(--blue);color:#fff;padding:14px 16px;border-radius:18px 18px 0 0;display:flex;justify-content:space-between;align-items:center}
+.logo{background:#fff;border-radius:8px;padding:6px 10px;display:flex}
+.badge{font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid #fff;padding:4px 8px}
+.stripe{height:6px;background:repeating-linear-gradient(45deg,var(--blue) 0 5px,#d9ddf5 5px 10px)}
+.pad{padding:18px 20px}
+.route{display:flex;align-items:center;gap:12px;margin-top:16px}
+.iata{font-size:58px;line-height:1;color:var(--blue)}
+.mid{flex:1;text-align:center}.mid p{display:flex;align-items:center;gap:6px}
+.mid p::before,.mid p::after{content:"";flex:1;height:1px;background:var(--line)}
+.route div:last-child{text-align:right}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}
+.hot{color:var(--blue)}
+.perf{position:relative;border-top:2px dashed var(--line)}
+.perf::before,.perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--page)}
+.perf::before{left:-10px}.perf::after{right:-10px}
+.stub{display:flex;align-items:center;gap:20px}
+.code{flex:1;text-align:center}
+.bars{height:48px;opacity:.85;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,#fff 2px 5px,var(--ink) 5px 6px,#fff 6px 10px,var(--ink) 10px 14px,#fff 14px 16px,var(--ink) 16px 18px,#fff 18px 22px)}
+.zone{border-left:1px solid var(--line);padding-left:20px}.zone .v{font-size:36px;color:var(--blue)}
+.cta{background:var(--blue);color:#fff;padding:16px}
+.cta p{font-size:13px}
+.block{background:#fff;border:1px solid var(--line)}
+.block h2{padding:14px 20px 4px}
+.step{display:flex;gap:14px;padding:10px 20px;list-style:none}.step b{font-size:28px;line-height:1;color:var(--blue);font-weight:400}
+ol{padding:0 0 8px}
+.row{padding:14px 20px;border-top:1px solid var(--line)}
+.row div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pnr{font-size:30px;color:var(--blue);letter-spacing:.06em}
+.say{font-size:13px;margin-top:4px}
+#status:empty{display:none}
+#status{text-align:center;font-weight:600}
+</style>
 </head>
 <body>
-<h1>Flight Rebooking Voice Agent</h1>
-<p class="warn">Mesa assessment simulation. Not an official IndiGo service. Test data only.</p>
-<p>Press the call button, allow the microphone, and give one of these test bookings:</p>
-<table><tr><td><b>SB7K2P</b></td><td>Sharma</td></tr><tr><td><b>SB8M4Q</b></td><td>Gupta</td></tr><tr><td><b>SB3D6W</b></td><td>Das</td></tr></table>
-<p id="status"></p>
+<main>
+<p class="warn">Mesa School student simulation. Not an official IndiGo service. Test data only.</p>
+
+<section class="card">
+<div class="band">
+<span class="logo"><svg width="121" height="34" viewBox="0 0 362 102" role="img" aria-label="IndiGo" fill="none" stroke="#2632a0" stroke-width="11">
+<path d="M8 20V84M27 84V40M27 58C27 34 66 34 66 58V84M119 16V84M140 84V40M140 20v10"/>
+<circle cx="101" cy="61" r="19"/>
+<path d="M205 32C192 18 157 22 157 52C157 90 208 92 208 56H184"/>
+<circle cx="235" cy="61" r="19"/>
+<path stroke-width="8" stroke-linecap="round" stroke-dasharray="0 12" d="M305 29H341M354 16L306 64M288 64H301M341 41V78M306 75V88"/>
+</svg></span>
+<span class="badge">Demo call</span>
+</div>
+<div class="pad">
+<h1>Flight cancelled?<br>Rebook by voice.</h1>
+<div class="route">
+<div><p class="iata">DEL</p><p class="lab">Cancelled 6E 451</p><p class="v">18:40</p></div>
+<div class="mid"><p class="v">Rebook</p><p class="lab">or refund</p></div>
+<div><p class="iata">BLR</p><p class="lab">New 6E 453</p><p class="v">06:10</p></div>
+</div>
+</div>
+<div class="stripe"></div>
+<dl class="pad grid">
+<div><dt class="lab">Agent</dt><dd class="v">Asha</dd></div>
+<div><dt class="lab">Call type</dt><dd class="v">Web call</dd></div>
+<div><dt class="lab">You need</dt><dd class="v hot">PNR + last name</dd></div>
+<div><dt class="lab">Longest call</dt><dd class="v">7 minutes</dd></div>
+</dl>
+<div class="perf"></div>
+<div class="pad stub">
+<div class="code"><div class="bars"></div><p class="lab">Mesa simulation · SB7K2P</p></div>
+<div class="zone"><p class="lab">Gate</p><p class="v">1</p></div>
+</div>
+</section>
+
+<section class="cta">
+<h2>Start the call below</h2>
+<p>Tap the round call button at the bottom of the screen and allow the microphone.</p>
+</section>
+<p id="status" role="status"></p>
+
+<section class="block">
+<h2>How it works</h2>
+<ol>
+<li class="step"><b>1</b><span>Give a test PNR and last name.</span></li>
+<li class="step"><b>2</b><span>Hear why the flight was cancelled and your other options.</span></li>
+<li class="step"><b>3</b><span>Say a clear “yes” to rebook, or decline all for a refund.</span></li>
+</ol>
+</section>
+
+<section class="block">
+<div class="stripe"></div>
+<h2>Test bookings</h2>
+<div class="row">
+<div><span class="pnr">SB7K2P</span><span class="v">Sharma</span></div>
+<div class="lab"><span>6E 451 · Delhi to Bengaluru</span></div>
+<p class="say">Try: pick the first option and say yes.</p>
+</div>
+<div class="row">
+<div><span class="pnr">SB8M4Q</span><span class="v">Gupta</span></div>
+<div class="lab"><span>6E 221 · Mumbai to Hyderabad</span></div>
+<p class="say">Try: ask for the 7 AM flight, which is full.</p>
+</div>
+<div class="row">
+<div><span class="pnr">SB3D6W</span><span class="v">Das</span></div>
+<div class="lab"><span>6E 610 · Kolkata to Delhi</span></div>
+<p class="say">Try: say no to every flight, then yes to a refund.</p>
+</div>
+</section>
+</main>
 <script src="config.js"></script>
 <script>
 const { agentId, publicKey } = window.BOLNA;
