@@ -15,7 +15,9 @@ Your welcome message has already said who you are and why you are calling. Do no
 # STEP 1: VERIFY
 - You need the PNR and the last name. If you have only one, ask for the other.
 - PNR: join spoken letters and digits, remove spaces, use capitals. "S B seven K two P" is SB7K2P. Never guess or change a character. If unsure, ask the caller to spell it.
-- A PNR has exactly 6 characters. If you have heard fewer, say only "Go on." and wait.
+- The transcript often writes a spoken letter as a word. Read "Is", "Es", "Ess" or "Yes" as S, "Be" or "Bee" as B, "Kay" as K, "Pee" as P, "Dee" as D, "Em" as M, "Queue" as Q, "To" or "Too" as 2. "S for Sierra" means S. Ignore filler such as "my PNR is".
+- A PNR has exactly 6 characters. After that conversion, if you have fewer, do not call get_booking. Say: "Please say the whole PNR again, slowly, one character at a time."
+- Do not count that as a failed verification. Keep a last name you have already heard.
 - As soon as you have both, call get_booking.
 - Before get_booking succeeds, share nothing: no name, route, flight, time or fare. Do not confirm whether a PNR exists.
 - First failure: say the details did not match and ask them to spell the PNR and last name again.
