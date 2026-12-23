@@ -1,0 +1,1 @@
+window.BOLNA = { agentId: '', publicKey: '' };

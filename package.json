@@ -1,0 +1,12 @@
+{
+  "name": "indigo-voice-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env.local src/server.js",
+    "setup-agent": "node --env-file-if-exists=.env.local src/setup-agent.js",
+    "test": "node --env-file-if-exists=.env.local --test tests/*.test.js"
+  }
+}

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IndiGo Voice Operations Console</title>
+<style>
+:root{--navy:#001b94;--ink:#10233f;--line:#dbe2ef}
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 24px}h1{margin:0;font-size:20px}header small{color:#ffd978}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;background:#fff;border-bottom:1px solid var(--line)}
+nav button{background:none;color:var(--ink);border:0;border-radius:6px}nav button[aria-selected=true]{background:var(--navy);color:#fff}
+main{max-width:1100px;margin:auto;padding:24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}.card b{display:block;font-size:17px}
+.ok{color:#157347}.warn{color:#9a6700}.bad{color:#b42318}
+.table{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+button,.btn,input,select{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:#fff}
+button.primary,.btn{background:var(--navy);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}button{cursor:pointer}button:disabled{opacity:.5}
+[hidden]{display:none!important}label{display:block;margin:12px 0}pre{white-space:pre-wrap;max-width:600px}
+</style>
+</head>
+<body>
+<header><h1>IndiGo Voice Operations Console</h1><small>Mesa assessment simulation. Not an official IndiGo service.</small></header>
+<nav role="tablist">
+<button role="tab" data-tab="dash">Dashboard</button><button role="tab" data-tab="call">Test call</button><button role="tab" data-tab="seed">Seed data</button><button role="tab" data-tab="history">Call history</button><button role="tab" data-tab="eval">Evaluation</button>
+</nav>
+<main>
+<section id="dash">
+  <p>Agent: <b>Asha, IndiGo rebooking (Mesa simulation)</b></p>
+  <div class="cards" id="cards">Loading…</div>
+  <p><a class="btn" id="web" hidden target="_blank" rel="noopener">Open web call</a> <button class="primary" data-go="call">Start a test call</button></p>
+</section>
+<section id="call" hidden>
+  <p class="warn">Outbound calls consume Bolna credits. Only call your own number, or someone who agreed to this test.</p>
+  <form id="f">
+    <label>Phone number (E.164)<br><input id="phone" required pattern="\+[1-9][0-9]{7,14}" placeholder="+919876543210" autocomplete="off"></label>
+    <label><input type="checkbox" id="consent" required> This is my own test number, or its owner consented to this call.</label>
+    <button class="primary">Start test call</button>
+  </form>
+  <p id="callStatus" role="status"></p>
+  <p>Alternative without a phone: <a id="web2" hidden target="_blank" rel="noopener">open the web call</a><span id="noweb">web call link not configured (BOLNA_WEB_CALL_URL); use Web Call in Bolna Agent Studio.</span></p>
+</section>
+<section id="seed" hidden>
+  <p>Read one of these to the agent. Booking changes happen only through the voice agent.</p>
+  <div class="table"><table><thead><tr><th>PNR</th><th>Last name</th><th>Cancelled flight</th><th>Route and date</th><th>Alternatives (seats left)</th><th>Scenario</th></tr></thead><tbody id="seeds"></tbody></table></div>
+</section>
+<section id="history" hidden><button id="refresh">Refresh</button><div id="calls">Loading…</div></section>
+<section id="eval" hidden><p id="score"></p><div class="table"><table><thead><tr><th>#</th><th>Test</th><th>Says / expected</th><th>Result</th><th>Notes</th></tr></thead><tbody id="tests"></tbody></table></div></section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+// Text only, never innerHTML: transcripts contain whatever a caller said.
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
+const api = async (path, data) => {
+  const res = await fetch(path, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const out = await res.json();
+  if (!res.ok) throw new Error(out.error);
+  return out;
+};
+
+const show = (id) => {
+  document.querySelectorAll('main section').forEach((s) => (s.hidden = s.id !== id));
+  document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === id));
+  if (id === 'history') loadCalls();
+  if (id === 'eval') loadTests();
+};
+document.querySelectorAll('[data-tab],[data-go]').forEach((b) => (b.onclick = () => show(b.dataset.tab || b.dataset.go)));
+
+async function loadStatus() {
+  const s = await api('/api/status');
+  const names = { agent: 'Agent ID', bolna: 'Bolna connection', mesa: 'Mesa API', gemini: 'Gemini model', notify: 'Notification' };
+  $('#cards').replaceChildren(...Object.entries(names).map(([k, label]) =>
+    el('div', { className: 'card' }, label, el('b', { className: s[k] === 'Error' ? 'bad' : /^(Not|Agent uses)/.test(s[k]) ? 'warn' : 'ok', textContent: s[k] }))));
+  if (s.webCallUrl) { for (const a of [$('#web'), $('#web2')]) { a.href = s.webCallUrl; a.hidden = false; } $('#noweb').hidden = true; }
+}
+
+$('#f').onsubmit = async (e) => {
+  e.preventDefault();
+  const phone = $('#phone').value.trim();
+  if (!confirm(`Call ${phone} now? This uses Bolna credits.`)) return;
+  const button = e.submitter; button.disabled = true;
+  $('#callStatus').textContent = 'Starting call…';
+  try {
+    const r = await api('/api/call', { phone, consent: $('#consent').checked });
+    $('#callStatus').textContent = `Call ${r.status}. Execution ID: ${r.execution_id}`;
+  } catch (err) { $('#callStatus').textContent = `Not started: ${err.message}`; }
+  button.disabled = false;
+};
+
+const SEEDS = [
+  ['SB7K2P', 'Sharma', '6E 451', 'Delhi to Bengaluru, 24 Dec 18:40', 'OPT-1 6E 453 25 Dec 06:10 (4), seat 14C · OPT-2 6E 457 25 Dec 13:20 (9), 22A · OPT-3 6E 455 26 Dec 07:15 (12), 8D', 'Happy rebook, change of mind'],
+  ['SB8M4Q', 'Gupta', '6E 221', 'Mumbai to Hyderabad, 24 Dec 09:15', 'OPT-1 6E 223 25 Dec 07:00 (0, full) · OPT-2 6E 225 25 Dec 15:30 (6), seat 17F', 'Full option (409)'],
+  ['SB3D6W', 'Das', '6E 610', 'Kolkata to Delhi, 24 Dec 07:30', 'OPT-1 6E 612 25 Dec 07:30 (5) · OPT-2 6E 614 25 Dec 17:45 (8)', 'Declines all, refund ₹8,120, RF-9698'],
+  ['SB7K2P', 'Kumar', 'none', 'none', 'none', 'Wrong last name (404)'],
+];
+$('#seeds').replaceChildren(...SEEDS.map((row) => el('tr', {},
+  el('td', {}, el('button', { textContent: `${row[0]} 📋`, title: 'Copy PNR and last name', onclick: () => navigator.clipboard.writeText(`${row[0]} ${row[1]}`) })),
+  ...row.slice(1).map((v) => el('td', { textContent: v })))));
+
+async function loadCalls() {
+  const box = $('#calls'); box.textContent = 'Loading…';
+  try {
+    const r = await api('/api/calls');
+    if (!r.data?.length) return (box.textContent = r.note || 'No calls yet. Make a test call, then refresh.');
+    box.replaceChildren(...r.data.map((c) => el('div', { className: 'card' },
+      el('b', { textContent: `${c.status} · ${c.conversation_duration ?? '?'} s` }),
+      el('div', { textContent: `ID ${c.id ?? c.execution_id} · ended: ${c.termination_reason ?? c.hangup_reason ?? 'n/a'} · cost: ${c.total_cost ?? 'n/a'} (Bolna units, cents)` }),
+      el('div', { textContent: `Transfer: ${c.transfer_call_data ? 'yes' : 'no'}` }),
+      el('details', {}, el('summary', { textContent: 'Transcript, tool calls, latency' }),
+        el('pre', { textContent: c.transcript || 'No transcript.' }),
+        el('pre', { textContent: JSON.stringify(c.latency_data ?? 'No latency data', null, 2) })))));
+  } catch (err) { box.textContent = `Could not load history: ${err.message}`; }
+}
+$('#refresh').onclick = loadCalls;
+
+function drawTests(rows) {
+  const n = (r) => rows.filter((x) => x.result === r).length;
+  $('#score').textContent = `${n('Pass')} pass · ${n('Fail')} fail · ${n('Pending')} pending`;
+  $('#tests').replaceChildren(...rows.map((t) => {
+    const select = el('select', { ariaLabel: `Result of test ${t.id}` }, ...['Pending', 'Pass', 'Fail'].map((o) => el('option', { textContent: o })));
+    select.value = t.result;
+    const notes = el('input', { value: t.notes, ariaLabel: `Notes for test ${t.id}` });
+    const save = async () => drawTests(await api('/api/tests', { id: t.id, result: select.value, notes: notes.value }));
+    select.onchange = notes.onchange = save;
+    return el('tr', {}, el('td', { textContent: t.id }), el('td', { textContent: t.name }),
+      el('td', {}, el('div', { textContent: t.input }), el('small', { textContent: t.expected })), el('td', {}, select), el('td', {}, notes));
+  }));
+}
+const loadTests = async () => drawTests(await api('/api/tests'));
+
+show('dash');
+loadStatus().catch((e) => ($('#cards').textContent = e.message));
+</script>
+</body>
+</html>

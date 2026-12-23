@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight rebooking voice agent (Mesa simulation)</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#10233f}h1{color:#001b94}.warn{background:#fff4d6;padding:8px 12px;border-radius:6px}td{padding:2px 12px 2px 0}</style>
+</head>
+<body>
+<h1>Flight Rebooking Voice Agent</h1>
+<p class="warn">Mesa assessment simulation. Not an official IndiGo service. Test data only.</p>
+<p>Press the call button, allow the microphone, and give one of these test bookings:</p>
+<table><tr><td><b>SB7K2P</b></td><td>Sharma</td></tr><tr><td><b>SB8M4Q</b></td><td>Gupta</td></tr><tr><td><b>SB3D6W</b></td><td>Das</td></tr></table>
+<p id="status"></p>
+<script src="config.js"></script>
+<script>
+const { agentId, publicKey } = window.BOLNA;
+if (!agentId || !publicKey) {
+  document.getElementById('status').textContent = 'Web call not configured yet.';
+} else {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.2.0/dist/bolna-widget.min.js';
+  s.onerror = () => { document.getElementById('status').textContent = 'Could not load the call widget.'; };
+  document.body.append(s);
+  const w = document.createElement('bolna-widget');
+  w.setAttribute('agent-id', agentId);
+  w.setAttribute('public-key', publicKey);
+  w.setAttribute('variant', 'pill');
+  document.body.append(w);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+.env
+.env.local
+node_modules/
+.vercel/
+# course material: not ours to publish, and contains the class token
+*.pdf
+*.docx
+01_The_Nine_Checks_IndiGo.txt
