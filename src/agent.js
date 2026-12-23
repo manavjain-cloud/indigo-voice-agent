@@ -5,6 +5,9 @@ const read = (p) => readFileSync(new URL(p, root), 'utf8');
 export const TOOLS = ['get_booking', 'get_alternative_flights', 'rebook_flight', 'refund_booking'];
 export const WELCOME = 'Hello, this is Asha, IndiGo\'s virtual assistant, calling about your cancelled flight. May I have your PNR and last name?';
 
+// Spoken by the tool itself: a failed transfer is never reported back to the model.
+export const HANDOFF = 'I am connecting you to a colleague now. If the line does not connect, please call IndiGo customer support and quote your PNR.';
+
 export function buildAgent(env) {
   const tools = [], tools_params = {};
   for (const name of TOOLS) {
@@ -14,12 +17,12 @@ export function buildAgent(env) {
   }
   if (env.HUMAN_TRANSFER_NUMBER) {
     tools.push({
-      name: 'transfer_call', key: 'transfer_call',
+      name: 'transfer_call', key: 'transfer_call', pre_call_message: HANDOFF,
       description: 'Transfer to a human when the caller asks for a person, verification failed twice, or you cannot safely finish.',
       parameters: { type: 'object', properties: { call_sid: { type: 'string', description: 'unique call id' } }, required: ['call_sid'] },
     });
     tools_params.transfer_call = {
-      method: 'POST', url: null, api_token: null,
+      method: 'POST', url: null, api_token: null, pre_call_message: HANDOFF,
       param: JSON.stringify({ call_transfer_number: env.HUMAN_TRANSFER_NUMBER, call_sid: '%(call_sid)s' }),
     };
   }

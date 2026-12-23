@@ -16,5 +16,6 @@ DGCA rights to mention: passenger chooses alternate flight or refund; compensati
 ## Sources
 - Oct 2026 traffic and cancellation rate: https://www.theweek.in/wire-updates/business/2026/11/30/domestic-air-passenger-traffic-slumps-5-pc-in-october-to-1-33-cr.html
 - Dec 2025 rates (confirm on the article before using): https://www.freepressjournal.in/business/indigo-market-share-plunges-47-per-cent-after-december-operational-crisis-impacts-passenger-growth-nationwide
-- DGCA cancellation rules: https://pib.gov.in/PressReleasePage.aspx?PRID=1885978
+- DGCA cancellation rules: https://livefromalounge.com/wp-content/uploads/2023/12/D3M-M4-1.pdf (CAR copy, Rev. 3, 2019; check later revisions)
+- Dec 2025 passengers affected: https://www.storyboard18.com/brand-marketing/indigo-cancellations-hit-over-9-8-lakh-passengers-in-december-dgca-data-shows-88945.htm
 - Human cost per call, vendor blog: https://edesy.in/blog/ai-vs-human-call-center-cost-comparison-india-2026.md
